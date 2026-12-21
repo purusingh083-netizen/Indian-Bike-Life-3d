@@ -48,16 +48,9 @@ jobs:
 
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Build Debug APK
-        working-directory: ${{ steps.extract.outputs.dir }}
-        run: |
-          if [ -f gradlew ]; then
-            chmod +x gradlew
-            ./gradlew --no-daemon assembleDebug
-          else
-            echo "Gradle wrapper not found"
-            exit 1
-          fi
+      - - name: Build Debug APK
+  working-directory: ${{ steps.extract.outputs.dir }}
+  run: gradle --no-daemon assembleDebug
 
       - name: Find APK
         id: apk
