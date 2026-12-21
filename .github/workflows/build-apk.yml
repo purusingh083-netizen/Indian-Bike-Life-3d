@@ -1,0 +1,80 @@
+name: Build Indian Bike Life 3D APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Find and extract game ZIP
+        id: extract
+        shell: bash
+        run: |
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "Game ZIP not found in repository root"
+            exit 1
+          fi
+
+          mkdir -p android-project
+          unzip -q "$ZIP" -d android-project
+
+          DIR=$(find android-project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)
+          if [ -z "$DIR" ]; then
+            echo "Gradle project not found in ZIP"
+            exit 1
+          fi
+
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+
+      - name: Find APK
+        id: apk
+        shell: bash
+        run: |
+          APK=$(find android-project -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
+          if [ -z "$APK" ]; then
+            echo "APK file not found after build"
+            exit 1
+          fi
+          mkdir -p output
+          cp "$APK" output/Indian-Bike-Life-3D.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Indian-Bike-Life-3D-APK
+          path: output/Indian-Bike-Life-3D.apk
+          if-no-files-found: error
+          retention-days: 7
