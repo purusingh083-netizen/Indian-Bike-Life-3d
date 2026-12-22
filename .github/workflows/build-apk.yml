@@ -26,15 +26,6 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-        
-
-
-      
-       - name: Accept Android SDK licenses
-        shell: bash
-      
-        
-
       - name: Find and extract game ZIP
         id: extract
         shell: bash
