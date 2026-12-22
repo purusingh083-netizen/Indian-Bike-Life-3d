@@ -48,21 +48,29 @@ jobs:
 
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
-      - - name: Build Debug APK
-  working-directory: ${{ steps.extract.outputs.dir }}
-  run: gradle --no-daemon assembleDebug
+            - name: Build Debug APK
+        working-directory: ${{ steps.extract.outputs.dir }}
+        run: gradle --no-daemon assembleDebug
 
       - name: Find APK
         id: apk
         shell: bash
         run: |
-          APK=$(find android-project -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)
+          APK=$(find android-project -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
           if [ -z "$APK" ]; then
             echo "APK file not found after build"
             exit 1
           fi
           mkdir -p output
           cp "$APK" output/Indian-Bike-Life-3D.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Indian-Bike-Life-3D-APK
+          path: output/Indian-Bike-Life-3D.apk
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
